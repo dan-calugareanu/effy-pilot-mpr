@@ -1,0 +1,247 @@
+{
+  "name": "Effy Pilot MPR - Orchestration Relances & CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "effy-relance-mpr",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-trigger",
+      "name": "Webhook Streamlit (Relance CP)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "effy-relance-mpr-001"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-canal-sms",
+              "leftValue": "={{ $json.body.canal }}",
+              "rightValue": "SMS",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-canal",
+      "name": "Routage Canal (SMS vs Email)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-sms-1",
+              "name": "action_crm",
+              "value": "SMS_RELANCE_ENVOYE",
+              "type": "string"
+            },
+            {
+              "id": "assign-sms-2",
+              "name": "destinataire",
+              "value": "={{ $json.body.telephone }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-sms-3",
+              "name": "statut_execution",
+              "value": "Simulé avec succès (Prêt pour API Téléphonie Effy)",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-sms-sim",
+      "name": "API Téléphonie Effy (Simulation SMS)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        740,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-mail-1",
+              "name": "action_crm",
+              "value": "EMAIL_RELANCE_ENVOYE",
+              "type": "string"
+            },
+            {
+              "id": "assign-mail-2",
+              "name": "destinataire",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-mail-3",
+              "name": "statut_execution",
+              "value": "Simulé avec succès (Prêt pour Messagerie Partagée Effy)",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-email-sim",
+      "name": "Messagerie Partagée Effy (Simulation Email)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        740,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-crm-1",
+              "name": "id_dossier",
+              "value": "={{ $('Webhook Streamlit (Relance CP)').item.json.body.id_dossier }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-crm-2",
+              "name": "nouveau_nb_relances",
+              "value": "={{ $('Webhook Streamlit (Relance CP)').item.json.body.nb_relances + 1 }}",
+              "type": "number"
+            },
+            {
+              "id": "assign-crm-3",
+              "name": "horodatage_crm",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-crm-update",
+      "name": "Mise à jour CRM Effy (Log & Compteur)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"ok\",\n  \"workflow\": \"Effy Pilot MPR - n8n\",\n  \"dossier\": \"{{ $json.id_dossier }}\",\n  \"nouveau_nb_relances\": {{ $json.nouveau_nb_relances }},\n  \"timestamp\": \"{{ $json.horodatage_crm }}\"\n}",
+        "options": {}
+      },
+      "id": "node-respond",
+      "name": "Réponse à Streamlit",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1240,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Streamlit (Relance CP)": {
+      "main": [
+        [
+          {
+            "node": "Routage Canal (SMS vs Email)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Routage Canal (SMS vs Email)": {
+      "main": [
+        [
+          {
+            "node": "API Téléphonie Effy (Simulation SMS)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Messagerie Partagée Effy (Simulation Email)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API Téléphonie Effy (Simulation SMS)": {
+      "main": [
+        [
+          {
+            "node": "Mise à jour CRM Effy (Log & Compteur)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Messagerie Partagée Effy (Simulation Email)": {
+      "main": [
+        [
+          {
+            "node": "Mise à jour CRM Effy (Log & Compteur)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mise à jour CRM Effy (Log & Compteur)": {
+      "main": [
+        [
+          {
+            "node": "Réponse à Streamlit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "Effy-Renov-MPR"
+    }
+  ]
+}
