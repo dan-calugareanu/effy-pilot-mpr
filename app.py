@@ -126,7 +126,8 @@ with st.sidebar:
     st.divider()
     n8n_webhook_url = st.text_input(
         "Webhook n8n (optionnel)",
-        placeholder="http://localhost:5678/webhook/effy-relance-mpr",
+        value="https://effy-projet.app.n8n.cloud/webhook/effy-relance-mpr",
+        placeholder="https://effy-projet.app.n8n.cloud/webhook/effy-relance-mpr",
     )
 
     st.divider()
