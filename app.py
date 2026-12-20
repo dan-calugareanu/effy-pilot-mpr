@@ -289,36 +289,27 @@ with tab2:
 
             canal = st.radio("Canal d'envoi", ["Courriel", "SMS"], horizontal=True)
             canal_api = "Email" if canal == "Courriel" else "SMS"
-            msg_text, engine = generate_relance_message(row, canal=canal_api, api_key=api_key)
-            st.caption(f"Moteur : {engine}  |  Destinataire : {row['email']}  |  Tél : {row['telephone']}")
-            edited_msg = st.text_area("Contenu du message (éditable)", value=msg_text, height=225)
+
+            # On ne régénère le texte QUE si on change de dossier ou de canal
+            cache_key = f"{target_id}_{canal_api}"
+            if st.session_state.get("last_relance_key") != cache_key:
+                with st.spinner("Rédaction du message..."):
+                    msg_text, engine = generate_relance_message(row, canal=canal_api, api_key=api_key)
+                st.session_state["last_relance_key"] = cache_key
+                st.session_state["last_relance_msg"] = msg_text
+                st.session_state["last_relance_engine"] = engine
+
+            st.caption(
+                f"Moteur : {st.session_state['last_relance_engine']}  |  "
+                f"Destinataire : {row['email']}  |  Tél : {row['telephone']}"
+            )
+            edited_msg = st.text_area(
+                "Contenu du message (éditable)",
+                value=st.session_state["last_relance_msg"],
+                height=225,
+            )
 
             if st.button("Envoyer via n8n et journaliser dans le CRM", type="primary"):
-                payload = {
-                    "id_dossier": target_id,
-                    "client": row["client"],
-                    "email": row["email"],
-                    "telephone": row["telephone"],
-                    "charge_de_projets": row["charge_de_projets"],
-                    "canal": canal_api,
-                    "pieces_manquantes": row["pieces_manquantes"],
-                    "nb_relances": int(row["nb_relances_client"] or 0),
-                    "message": edited_msg,
-                }
-                if n8n_webhook_url.strip():
-                    try:
-                        resp = requests.post(n8n_webhook_url.strip(), json=payload, timeout=8)
-                        if resp.status_code < 300:
-                            st.success(f"Webhook n8n exécuté (HTTP {resp.status_code}) — {resp.text[:180]}")
-                        else:
-                            st.error(f"Erreur Webhook n8n (HTTP {resp.status_code}) : {resp.text[:180]}")
-                    except Exception as exc:
-                        st.error(f"Impossible de joindre le Webhook n8n : {exc}")
-                else:
-                    st.info(
-                        f"Mode simulation locale : relance {canal} validée pour {row['client']} ({target_id}). "
-                        "Renseignez une URL Webhook n8n dans la barre latérale."
-                    )
 
 # Onglet 3 : Contrôle pré-dépôt Anah
 with tab3:
