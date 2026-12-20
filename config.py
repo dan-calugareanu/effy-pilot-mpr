@@ -8,7 +8,7 @@ CONFIG = {
     "DATE_REFERENCE": "2026-11-30",  # Date de l'export CRM fourni
     "SEUIL_COLLECTE_JOURS": 24,        # Médiane observée : 24 jours
     "SEUIL_RELANCE_INACTIVITE_JOURS": 7,  # Alerte si aucune relance depuis 7 jours
-    "SEUIL_DEPOT_JOURS": 7,            # Médiane observée : 7 jours
+    "SEUIL_DEPOT_JOURS": 5,            # Médiane observée : 7 jours
     "SEUIL_INSTRUCTION_ANAH_JOURS": 87,# Médiane observée : 87 jours
     "SEUIL_DEMANDE_SOLDE_JOURS": 18,   # Médiane observée : 18 jours après fin travaux
     "SEUIL_VERSEMENT_SOLDE_JOURS": 60, # Médiane observée : 60 jours après demande
