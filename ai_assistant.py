@@ -33,7 +33,9 @@ def _call_llm(prompt: str, api_key: str, system: str = "Tu es un assistant opér
                 json={
                     "system_instruction": {"parts": [{"text": system}]},
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.3},
+                    "generationConfig": {"temperature": 0.3
+                                         "thinkingConfig": {"thinkingBudget": 0},
+                                        },
                 },
                 timeout=15,
             )
