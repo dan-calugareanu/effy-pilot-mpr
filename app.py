@@ -310,6 +310,31 @@ with tab2:
             )
 
             if st.button("Envoyer via n8n et journaliser dans le CRM", type="primary"):
+                payload = {
+                    "id_dossier": target_id,
+                    "client": row["client"],
+                    "email": row["email"],
+                    "telephone": row["telephone"],
+                    "charge_de_projets": row["charge_de_projets"],
+                    "canal": canal_api,
+                    "pieces_manquantes": row["pieces_manquantes"],
+                    "nb_relances": int(row["nb_relances_client"] or 0),
+                    "message": edited_msg,
+                }
+                if n8n_webhook_url.strip():
+                    try:
+                        resp = requests.post(n8n_webhook_url.strip(), json=payload, timeout=8)
+                        if resp.status_code < 300:
+                            st.success(f"Webhook n8n exécuté (HTTP {resp.status_code}) — {resp.text[:180]}")
+                        else:
+                            st.error(f"Erreur Webhook n8n (HTTP {resp.status_code}) : {resp.text[:180]}")
+                    except Exception as exc:
+                        st.error(f"Impossible de joindre le Webhook n8n : {exc}")
+                else:
+                    st.info(
+                        f"Mode simulation locale : relance {canal} validée pour {row['client']} ({target_id}). "
+                        "Renseignez une URL Webhook n8n dans la barre latérale."
+                    )
 
 # Onglet 3 : Contrôle pré-dépôt Anah
 with tab3:
