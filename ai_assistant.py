@@ -5,27 +5,13 @@ import requests
 
 
 def _call_llm(prompt: str, api_key: str, system: str = "Tu es un assistant opérationnel pour Effy Rénov."):
-    """Appelle Gemini (SDK officiel google-genai) ou OpenAI selon la clé."""
+    """Appelle Gemini (REST direct sans thinking) ou OpenAI selon la clé."""
     key = (api_key or "").strip()
     if not key:
         return None, "Modèle local (aucune clé saisie)"
 
-    # 1. Appel Gemini (clé AQ... ou AIza...)
+    # 1. Appel Gemini (clé AQ... ou AIza...) — réponse rapide sans thinking
     if not key.startswith("sk-"):
-        # Essai avec le SDK officiel google-genai (compatible AQ... et AIza...)
-        try:
-            from google import genai
-            client = genai.Client(api_key=key)
-            resp = client.models.generate_content(
-                model="gemini-3.8-flash",
-                contents=f"{system}\n\n{prompt}",
-            )
-            if resp and getattr(resp, "text", None):
-                return resp.text.strip(), "Gemini (gemini-3.8-flash)"
-        except Exception:
-            pass
-
-        # Essai en REST direct si le SDK n'est pas installé
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={key}"
             r = requests.post(
@@ -33,16 +19,17 @@ def _call_llm(prompt: str, api_key: str, system: str = "Tu es un assistant opér
                 json={
                     "system_instruction": {"parts": [{"text": system}]},
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.3
-                                         "thinkingConfig": {"thinkingBudget": 0},
-                                        },
+                    "generationConfig": {
+                        "temperature": 0.3,
+                        "thinkingConfig": {"thinkingBudget": 0},
+                    },
                 },
                 timeout=15,
             )
             r.raise_for_status()
             text = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
             return text, "Gemini (gemini-3.8-flash)"
-        except Exception as exc:
+        except Exception:
             return None, "Modèle local (Gemini indisponible momentanément)"
 
     # 2. Appel OpenAI (clé sk-...)
@@ -60,8 +47,8 @@ def _call_llm(prompt: str, api_key: str, system: str = "Tu es un assistant opér
         r.raise_for_status()
         text = r.json()["choices"][0]["message"]["content"].strip()
         return text, "OpenAI (gpt-4o-mini)"
-    except Exception as exc:
-        return None, f"Erreur OpenAI : {exc}"
+    except Exception:
+        return None, "Modèle local (OpenAI indisponible momentanément)"
 
 
 def generate_relance_message(row, canal: str = "Email", api_key: str = ""):
