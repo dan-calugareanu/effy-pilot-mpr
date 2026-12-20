@@ -17,17 +17,17 @@ def _call_llm(prompt: str, api_key: str, system: str = "Tu es un assistant opér
             from google import genai
             client = genai.Client(api_key=key)
             resp = client.models.generate_content(
-                model="gemini-3.8-flash",
+                model="gemini-4-hydrogen",
                 contents=f"{system}\n\n{prompt}",
             )
             if resp and getattr(resp, "text", None):
-                return resp.text.strip(), "Gemini (gemini-3.8-flash)"
+                return resp.text.strip(), "Gemini (gemini-4-hydrogen)"
         except Exception:
             pass
 
         # Essai en REST direct si le SDK n'est pas installé
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={key}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key={key}"
             r = requests.post(
                 url,
                 json={
@@ -35,13 +35,13 @@ def _call_llm(prompt: str, api_key: str, system: str = "Tu es un assistant opér
                     "contents": [{"parts": [{"text": prompt}]}],
                     "generationConfig": {"temperature": 0.3},
                 },
-                timeout=15,
+                timeout=45,
             )
             r.raise_for_status()
             text = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-            return text, "Gemini (gemini-3.8-flash)"
+            return text, "Gemini (gemini-4-hydrogen)"
         except Exception as exc:
-            return None, "Modèle local (Gemini indisponible momentanément)"
+            return None, f"Erreur Gemini : {exc}"
 
     # 2. Appel OpenAI (clé sk-...)
     try:
